@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -169,6 +170,8 @@ export function InputForm({ onSubmit, isGenerating }: InputFormProps) {
 
 function FileUploader({ onFileRead, convertToHtml = false }: { onFileRead: (content: string) => void, convertToHtml?: boolean }) {
     const { toast } = useToast();
+    const id = useId();
+
     const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (!file) return;
@@ -208,14 +211,14 @@ function FileUploader({ onFileRead, convertToHtml = false }: { onFileRead: (cont
 
     return (
         <div className="mt-2">
-            <label htmlFor={`file-upload-${Math.random()}`} className="relative cursor-pointer rounded-md font-medium text-accent hover:text-accent/90">
+            <label htmlFor={id} className="relative cursor-pointer rounded-md font-medium text-accent hover:text-accent/90">
                 <div className="flex items-center gap-2 px-3 py-2 text-sm border border-dashed rounded-md text-muted-foreground hover:border-accent hover:text-accent transition-colors">
                     <UploadCloud className="h-4 w-4" />
                     <span>Upload a file</span>
                     <span className="text-xs">(DOCX, TXT)</span>
                 </div>
                 <Input 
-                    id={`file-upload-${Math.random()}`} 
+                    id={id}
                     name="file-upload" 
                     type="file" 
                     className="sr-only" 
