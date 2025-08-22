@@ -1,6 +1,7 @@
 "use client";
 
-import { Download, FileWarning } from "lucide-react";
+import { useState } from "react";
+import { Download, FileWarning, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -10,7 +11,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Separator } from "@/components/ui/separator";
+import { downloadDocx } from "@/app/actions";
+import { useToast } from "@/hooks/use-toast";
 
 interface ContractPreviewProps {
   htmlContent: string;
@@ -18,6 +20,41 @@ interface ContractPreviewProps {
 }
 
 export function ContractPreview({ htmlContent, warnings }: ContractPreviewProps) {
+  const [isDownloading, setIsDownloading] = useState(false);
+  const { toast } = useToast();
+
+  const handleDownload = async () => {
+    setIsDownloading(true);
+    try {
+      const result = await downloadDocx(htmlContent);
+      if (result.docxBase64) {
+        const link = document.createElement("a");
+        link.href = `data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,${result.docxBase64}`;
+        link.download = "charter-party-contract.docx";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        toast({
+          title: "Download Started",
+          description: "Your DOCX file is downloading.",
+        });
+      } else {
+        throw new Error("Failed to get DOCX data from the server.");
+      }
+    } catch (error) {
+      console.error(error);
+      const errorMessage = error instanceof Error ? error.message : "An unknown error occurred.";
+      toast({
+        variant: "destructive",
+        title: "Download Failed",
+        description: errorMessage,
+      });
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+
   return (
     <Card className="overflow-hidden">
       <CardHeader className="flex-row items-start justify-between">
@@ -28,8 +65,12 @@ export function ContractPreview({ htmlContent, warnings }: ContractPreviewProps)
           </CardDescription>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" disabled>
-            <Download className="mr-2 h-4 w-4" />
+          <Button variant="outline" size="sm" onClick={handleDownload} disabled={isDownloading}>
+            {isDownloading ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="mr-2 h-4 w-4" />
+            )}
             DOCX
           </Button>
           <Button variant="outline" size="sm" disabled>

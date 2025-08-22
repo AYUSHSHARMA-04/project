@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Loader2, UploadCloud, Wand2 } from "lucide-react";
+import mammoth from "mammoth";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +18,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
 
 const formSchema = z.object({
   fixtureRecap: z.string().min(10, {
@@ -105,7 +107,7 @@ export function InputForm({ onSubmit, isGenerating }: InputFormProps) {
                   {...field}
                 />
               </FormControl>
-              <FileUploader />
+              <FileUploader onFileRead={(content) => form.setValue("fixtureRecap", content)} />
               <FormMessage />
             </FormItem>
           )}
@@ -126,7 +128,7 @@ export function InputForm({ onSubmit, isGenerating }: InputFormProps) {
                   {...field}
                 />
               </FormControl>
-              <FileUploader />
+              <FileUploader onFileRead={(content) => form.setValue("baseContract", content)} convertToHtml={true} />
               <FormMessage />
             </FormItem>
           )}
@@ -147,7 +149,7 @@ export function InputForm({ onSubmit, isGenerating }: InputFormProps) {
                   {...field}
                 />
               </FormControl>
-              <FileUploader />
+              <FileUploader onFileRead={(content) => form.setValue("negotiatedClauses", content)} />
               <FormMessage />
             </FormItem>
           )}
@@ -165,18 +167,62 @@ export function InputForm({ onSubmit, isGenerating }: InputFormProps) {
   );
 }
 
-function FileUploader() {
+function FileUploader({ onFileRead, convertToHtml = false }: { onFileRead: (content: string) => void, convertToHtml?: boolean }) {
+    const { toast } = useToast();
+    const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        
+        if (file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+            reader.onload = async (e) => {
+                const arrayBuffer = e.target?.result as ArrayBuffer;
+                if (!arrayBuffer) return;
+                try {
+                    if (convertToHtml) {
+                        const result = await mammoth.convertToHtml({ arrayBuffer });
+                        onFileRead(result.value);
+                    } else {
+                        const result = await mammoth.extractRawText({ arrayBuffer });
+                        onFileRead(result.value);
+                    }
+                    toast({ title: "File Uploaded", description: `${file.name} content has been loaded.` });
+                } catch (error) {
+                    console.error("Error processing DOCX file:", error);
+                    toast({ variant: "destructive", title: "Upload Failed", description: "Could not process the DOCX file." });
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        } else if (file.type === "text/plain" || file.type === "text/html") {
+            reader.onload = (e) => {
+                const text = e.target?.result as string;
+                onFileRead(text);
+                toast({ title: "File Uploaded", description: `${file.name} content has been loaded.` });
+            };
+            reader.readAsText(file);
+        } else {
+            toast({ variant: "destructive", title: "Unsupported File Type", description: "Please upload a DOCX or TXT file." });
+        }
+    };
+
     return (
         <div className="mt-2">
-            <label htmlFor="file-upload" className="relative cursor-pointer rounded-md font-medium text-accent hover:text-accent/90">
+            <label htmlFor={`file-upload-${Math.random()}`} className="relative cursor-pointer rounded-md font-medium text-accent hover:text-accent/90">
                 <div className="flex items-center gap-2 px-3 py-2 text-sm border border-dashed rounded-md text-muted-foreground hover:border-accent hover:text-accent transition-colors">
                     <UploadCloud className="h-4 w-4" />
                     <span>Upload a file</span>
-                    <span className="text-xs">(DOCX, PDF)</span>
+                    <span className="text-xs">(DOCX, TXT)</span>
                 </div>
-                <Input id="file-upload" name="file-upload" type="file" className="sr-only" disabled />
+                <Input 
+                    id={`file-upload-${Math.random()}`} 
+                    name="file-upload" 
+                    type="file" 
+                    className="sr-only" 
+                    onChange={handleFileChange} 
+                    accept=".docx,.txt,.html"
+                />
             </label>
-            <p className="text-xs text-muted-foreground mt-1">File upload is for demonstration. Use the text boxes above.</p>
         </div>
     )
 }

@@ -1,8 +1,8 @@
 "use server";
 
 import { analyzeClauseRisk } from "@/ai/flows/clause-risk-analyzer";
+import { convertToDocx } from "@/ai/flows/convert-to-docx";
 import { mergeCharterPartyContract } from "@/ai/flows/merge-charter-party-contract";
-import type { z } from "zod";
 
 interface ContractInputs {
   fixtureRecap: string;
@@ -36,4 +36,13 @@ export async function generateContract(inputs: ContractInputs) {
     // Re-throw the error to be caught by the client
     throw error;
   }
+}
+
+export async function downloadDocx(htmlContent: string) {
+    try {
+        return await convertToDocx({ htmlContent });
+    } catch (error) {
+        console.error("Error during DOCX conversion:", error);
+        throw error;
+    }
 }
