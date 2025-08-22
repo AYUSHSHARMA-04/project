@@ -1,1 +1,5 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '@/ai/flows/merge-charter-party-contract.ts';
+import '@/ai/flows/clause-risk-analyzer.ts';
